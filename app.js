@@ -1,6 +1,6 @@
-import {COLORS,MODES,POWERS,initial,migrate,modeInfo,modeOf,powerOf,layout,lastMark,rawCount,count,scoreCount,points,extraPoints,totals,closedCount,lockNeed,isTerminal,lockStatus,pending,repeatable,canMark,mark,closeOther,penalty,canBonusMark,bonusMark,canSwap,luckyRows,luckyMark,resolveBonus} from './game.js?v=3';
+import {COLORS,MODES,POWERS,initial,migrate,modeInfo,modeOf,powerOf,layout,lastMark,rawCount,count,scoreCount,points,extraPoints,totals,closedCount,lockNeed,isTerminal,lockStatus,pending,repeatable,canMark,mark,closeOther,penalty,canBonusMark,bonusMark,canSwap,luckyRows,luckyMark,resolveBonus} from './game.js?v=4';
 const $=id=>document.getElementById(id);
-const BUILD=3;
+const BUILD=4;
 const STORAGE='qwixx-digital-sheet-v1';
 const PREFERENCES='qwixx-digital-settings-v1';
 const APP_URL=new URL('./',location.href).href;
@@ -162,15 +162,33 @@ function modeRules(mode,power='none'){
   return '<p><strong>'+info.name+'</strong> — '+info.rule+'</p><p><a href="'+info.source+'" target="_blank" rel="noopener">Publisher rules (PDF)</a></p>'+(character&&character.id!=='none'?'<p><strong>Character: '+character.name+'</strong> — '+character.rule+' <a href="https://www.rulespal.com/qwixx-characters/rulebook" target="_blank" rel="noopener">Character rules</a></p>':'');
 }
 function showSetup(){
-  const groups=[...new Set(MODES.map(m=>m.group))];
-  openDialog('Choose your game','<div class="setup-fields"><label>Game / score sheet<select id="mode-choice">'+groups.map(g=>'<optgroup label="'+g+'">'+MODES.filter(m=>m.group===g).map(m=>'<option value="'+m.id+'" '+(m.id===modeOf(state)?'selected':'')+'>'+m.name+'</option>').join('')+'</optgroup>').join('')+'</select></label><label id="sheet-field">Personal layout<select id="sheet-choice">'+[1,2,3,4,5].map(n=>'<option value="'+n+'" '+(n===state.sheet?'selected':'')+'>Sheet '+n+'</option>').join('')+'</select></label><label id="power-field">Optional character<select id="power-choice">'+POWERS.map(p=>'<option value="'+p.id+'" '+(p.id===powerOf(state).id?'selected':'')+'>'+p.name+'</option>').join('')+'</select></label></div><div id="variant-rules" class="variant-rules"></div><p class="setup-note">Choose one scorecard mode for the table. Double A/B can mix; Connected players should choose different layouts within the same mode. Bonus layouts, shuffled fields and other special sheets are original digital layouts, not exact printed pads. Agree on layouts before play.</p>'+(history.length?'<p class="setup-note">Starting replaces your current saved game and undo history.</p>':''),
-    [['Cancel',closeDialog,''],['Start game',()=>{const m=$('mode-choice').value,n=Number($('sheet-choice').value),p=$('power-choice').value;closeDialog();state=initial(m,n,p);history=[];selectedSwap=null;message='';save();render();buzz();},'primary']]);
-  function update(){
-    const mode=$('mode-choice').value,info=modeInfo(mode);
-    $('sheet-field').hidden=!info.sheets;$('power-field').hidden=mode!=='classic';
-    $('variant-rules').innerHTML=modeRules(mode,mode==='classic'?$('power-choice').value:'none')+(mode==='longo'?'<p>Use only with eight-sided dice; do not mix with standard modes.</p>':mode==='steps'||mode==='chain'?'<p>Each player chooses a different layout number.</p>':'');
+  // Keep the selection inside the rotated app. Native <select> pickers on
+  // iOS use the device orientation instead of the scorecard orientation.
+  let mode=modeOf(state),sheet=state.sheet,power=powerOf(state).id;
+  function picker(title,items,selected,onChoose){
+    openDialog(title,'<div class="picker-grid" role="group" aria-label="'+title+'">'+items.map((item,i)=>
+      '<button type="button" class="picker-option'+(item.id===selected?' selected':'')+'" id="picker-option-'+i+'" aria-pressed="'+(item.id===selected)+'"><span>'+item.name+'</span>'+(item.note?'<small>'+item.note+'</small>':'')+'</button>'
+    ).join('')+'</div>',[['Back',setup,'']]);
+    items.forEach((item,i)=>$('picker-option-'+i).addEventListener('click',()=>{onChoose(item.id);setup();}));
+    document.querySelector('.dialog').scrollTop=0;
+    const selectedIndex=items.findIndex(item=>item.id===selected);
+    if(selectedIndex>=0)$('picker-option-'+selectedIndex).focus({preventScroll:true});
   }
-  $('mode-choice').addEventListener('change',update);$('power-choice').addEventListener('change',update);update();
+  function setup(){
+    const info=modeInfo(mode),character=POWERS.find(p=>p.id===power)||POWERS[0];
+    const field=(label,id,value)=>'<div class="setup-field"><span id="'+id+'-label" class="setup-label">'+label+'</span><button type="button" class="setup-picker" id="'+id+'" aria-labelledby="'+id+'-label '+id+'-value"><span id="'+id+'-value">'+value+'</span><span aria-hidden="true" class="picker-arrow">›</span></button></div>';
+    openDialog('Choose your game','<div class="setup-fields">'+field('Game / score sheet','mode-choice',info.name)+
+      (info.sheets?field('Personal layout','sheet-choice','Sheet '+sheet):'')+
+      (mode==='classic'?field('Optional character','power-choice',character.name):'')+
+      '</div><div id="variant-rules" class="variant-rules">'+modeRules(mode,mode==='classic'?power:'none')+(mode==='longo'?'<p>Use only with eight-sided dice; do not mix with standard modes.</p>':mode==='steps'||mode==='chain'?'<p>Each player chooses a different layout number.</p>':'')+
+      '</div><p class="setup-note">Choose one scorecard mode for the table. Double A/B can mix; Connected players should choose different layouts within the same mode. Bonus layouts, shuffled fields and other special sheets are original digital layouts, not exact printed pads. Agree on layouts before play.</p>'+(history.length?'<p class="setup-note">Starting replaces your current saved game and undo history.</p>':''),
+      [['Cancel',closeDialog,''],['Start game',()=>{closeDialog();state=initial(mode,sheet,power);history=[];selectedSwap=null;message='';save();render();buzz();},'primary']]);
+    $('mode-choice').addEventListener('click',()=>picker('Game / score sheet',MODES.map(m=>({id:m.id,name:m.name,note:m.id==='longo'?'8-sided dice':'6-sided dice'})),mode,id=>{mode=id;}));
+    if(info.sheets)$('sheet-choice').addEventListener('click',()=>picker('Personal layout',[1,2,3,4,5].map(n=>({id:n,name:'Sheet '+n})),sheet,n=>{sheet=n;}));
+    if(mode==='classic')$('power-choice').addEventListener('click',()=>picker('Optional character',POWERS,power,id=>{power=id;}));
+    document.querySelector('.dialog').scrollTop=0;
+  }
+  setup();
 }
 $('new-game').addEventListener('click',showSetup);
 function closeDialog(){

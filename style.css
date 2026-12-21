@@ -155,10 +155,22 @@ footer{display:flex;align-items:stretch;gap:10px;flex-shrink:0;min-height:0}
 .reward{display:flex;justify-content:center;gap:3px;align-items:center;border:1px solid #55657a;border-radius:5px;padding:3px 6px;white-space:nowrap;flex:1}
 .reward small{font-size:.8em;color:var(--muted)}.reward.earned{border-color:#57ddb1;color:#57ddb1;background:#23433a}
 .swap-list .swap{flex:1;padding:4px 2px;font-size:clamp(9px,1.9cqh,13px);min-width:0}.swap.used{text-decoration:line-through}.swap.selected{border-color:#fff;color:#fff;background:#52677f}
+/* In-app pickers follow the transformed landscape surface on iOS. */
 .setup-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:11px}
-.setup-fields label{display:flex;flex-direction:column;gap:4px;color:#b9c8d8;font-size:13px;font-weight:650;min-width:0}
-.setup-fields label:first-child{grid-column:1/-1}.setup-fields label[hidden]{display:none}
-.setup-fields select{font:inherit;color:var(--text);background:#26394e;border:1px solid #52677f;border-radius:8px;padding:8px;min-height:40px;width:100%}
+.setup-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.setup-field:first-child{grid-column:1/-1}
+.setup-label{color:#b9c8d8;font-size:13px;font-weight:650}
+.setup-picker,.picker-option{font:inherit;color:var(--text);background:#26394e;border:1px solid #52677f;border-radius:8px;padding:8px 11px;min-height:42px;min-width:0}
+.setup-picker{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;font-size:14px;font-weight:650}
+.picker-arrow{font-size:22px;line-height:1;color:#a7c5e1}
+.dialog:has(.picker-grid){width:min(96%,740px)}
+.picker-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.picker-option{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;gap:3px;font-size:clamp(11px,3.5cqh,15px);line-height:1.15;font-weight:700;min-height:46px}
+.picker-option small{font-size:10px;line-height:1.1;color:#adbed0;font-weight:550}
+.picker-option.selected{border-color:#57ddb1;background:#25463f;color:#aaf0d8;box-shadow:inset 0 0 0 1px #57ddb1}
+.picker-option.selected small{color:#b5d9cc}
+.setup-picker:active,.picker-option:active{background:#405872}
+@container (max-height:315px){.picker-grid{gap:5px}.picker-option{min-height:36px;padding:6px 8px}.picker-option small{font-size:9px}.setup-picker{min-height:36px}}
 .variant-rules{border-left:3px solid #70b6ff;padding:7px 10px;background:#213247;border-radius:4px; margin-bottom:8px}
 .variant-rules p:last-child{margin-bottom:0}.dialog .setup-note{font-size:12px;color:#b6c5d6;line-height:1.3}
 @container (max-height:315px){.variant-bar{min-height:23px;padding:2px 5px}.variant-bar button{min-height:21px;padding:2px 4px}.big-board .row-label .symbol{display:none}.big-board .lock-hint{font-size:7px}.big-board .tile{font-size:15px}.big-board .row-score small{margin-top:1px}.big-board .row-score{font-size:15px}.big-board .row-lock svg{width:12px;height:12px}.big-board .row-lock{gap:1px}}
