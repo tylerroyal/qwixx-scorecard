@@ -1,6 +1,6 @@
 // The cached app shell and the player's localStorage are independent.
 const PREFIX='qwixx-sheet-';
-const CACHE=PREFIX+'v2';
+const CACHE=PREFIX+'v3';
 const ROOT=self.registration.scope;
 const url=name=>new URL(name,ROOT);
 const ENTRY=url('index.html');

@@ -11,7 +11,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="icon" href="./icon-192.png">
-<link rel="stylesheet" href="./style.css?v=2">
+<link rel="stylesheet" href="./style.css?v=3">
 </head>
 <body>
 <main id="app" aria-label="Qwixx scorecard">
@@ -19,7 +19,7 @@
     <header>
       <div class="heading">
         <div class="mark-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-        <div><div class="heading-title"><h1>Qwixx<span> scorecard</span></h1><span class="build-chip" id="build-number" title="Build 002">B002</span></div><p class="subtitle">Physical dice · digital scoring</p></div>
+        <div><div class="heading-title"><h1>Qwixx<span> scorecard</span></h1><span class="build-chip" id="build-number" title="Build 003">B003</span></div><p class="subtitle" id="subtitle">Classic</p></div>
       </div>
       <div class="toolbar">
         <button class="tool" id="undo" aria-label="Undo last action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h9a7 7 0 0 1 0 14" transform="translate(0 -2)"/></svg><span>Undo</span></button>
@@ -32,9 +32,10 @@
       <span>ROW</span><span class="number-label">CHOOSE A NUMBER</span><span>LOCK</span><span>PTS</span>
     </div>
     <section class="board" id="board" aria-label="Color rows"></section>
+    <div class="variant-bar" id="variant-bar" hidden></div>
     <footer>
       <section class="penalty-section" aria-label="Penalty marks">
-        <div class="penalty-head"><strong>Penalties</strong><span>−5 each</span></div>
+        <div class="penalty-head"><strong>Penalties</strong><span id="penalty-head-detail">−5 each</span></div>
         <div class="penalty-list" id="penalty-list"></div>
       </section>
       <div class="game-status">
@@ -52,6 +53,6 @@
     </div>
   </div>
 </main>
-<script type="module" src="./app.js?v=2"></script>
+<script type="module" src="./app.js?v=3"></script>
 </body>
 </html>
