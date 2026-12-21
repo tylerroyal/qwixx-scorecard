@@ -11,7 +11,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="icon" href="./icon-192.png">
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=2">
 </head>
 <body>
 <main id="app" aria-label="Qwixx scorecard">
@@ -19,12 +19,13 @@
     <header>
       <div class="heading">
         <div class="mark-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-        <div><h1>Qwixx<span> scorecard</span></h1><p class="subtitle">Physical dice · digital scoring</p></div>
+        <div><div class="heading-title"><h1>Qwixx<span> scorecard</span></h1><span class="build-chip" id="build-number" title="Build 002">B002</span></div><p class="subtitle">Physical dice · digital scoring</p></div>
       </div>
       <div class="toolbar">
         <button class="tool" id="undo" aria-label="Undo last action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h9a7 7 0 0 1 0 14" transform="translate(0 -2)"/></svg><span>Undo</span></button>
         <button class="tool" id="new-game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7L3 10m0-6v6h6"/></svg><span>New game</span></button>
-        <button class="tool help" id="help" aria-label="Rules and installation">?</button>
+        <button class="tool" id="share" aria-label="Share scorecard" title="Share scorecard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 11v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9"/></svg><span>Share</span></button>
+        <button class="tool help" id="options" aria-label="App options" title="App options"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       </div>
     </header>
     <div class="column-labels" aria-hidden="true">
@@ -51,6 +52,6 @@
     </div>
   </div>
 </main>
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=2"></script>
 </body>
 </html>

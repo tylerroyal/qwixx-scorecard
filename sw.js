@@ -1,12 +1,35 @@
-const CACHE='qwixx-sheet-v1';
-const CORE=['./','./index.html','./style.css','./app.js','./game.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE.map(path=>new Request(path,{cache:'reload'})))).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('qwixx-sheet-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{
- if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;
- if(!CORE.some(p=>new URL(p,self.location.href).pathname===new URL(e.request.url).pathname)&&e.request.mode!=='navigate')return;
- e.respondWith(fetch(e.request,{cache:'no-store'}).then(response=>{
-   if(response.ok && !response.redirected){const clone=response.clone();e.waitUntil(caches.open(CACHE).then(c=>c.put(e.request,clone)).catch(()=>{}));}
-   return response;
- }).catch(async()=>await caches.match(e.request)||(e.request.mode==='navigate'?await caches.match('./index.html'):Response.error())));
+// The cached app shell and the player's localStorage are independent.
+const PREFIX='qwixx-sheet-';
+const CACHE=PREFIX+'v2';
+const ROOT=self.registration.scope;
+const url=name=>new URL(name,ROOT);
+const ENTRY=url('index.html');
+const ASSETS=['index.html','style.css','app.js','game.js','manifest.webmanifest','icon-192.png','icon-512.png'].map(name=>url(name).href);
+self.addEventListener('install',event=>{
+  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(asset=>new Request(asset,{cache:'reload'})))).then(()=>self.skipWaiting()));
+});
+self.addEventListener('activate',event=>{
+  event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith(PREFIX)&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
+});
+self.addEventListener('fetch',event=>{
+  const request=event.request;
+  if(request.method!=='GET')return;
+  const target=new URL(request.url);
+  if(target.origin!==url('').origin||!target.href.startsWith(ROOT))return;
+  if(target.pathname===url('version.json').pathname)return; // Always fetch current release metadata from the network.
+  const navigation=request.mode==='navigate'&&(target.pathname===url('').pathname||target.pathname===ENTRY.pathname);
+  const asset=ASSETS.find(href=>new URL(href).pathname===target.pathname);
+  if(!navigation&&!asset)return;
+  const canonical=navigation?ENTRY.href:asset;
+  event.respondWith((async()=>{
+    const cache=await caches.open(CACHE);
+    try{
+      const response=await fetch(request,{cache:'no-store'});
+      if(response.ok&&!response.redirected){try{await cache.put(canonical,response.clone());}catch{}}
+      if(response.ok)return response;
+      return await cache.match(canonical)||response;
+    }catch{
+      return await cache.match(canonical)||new Response('Open Qwixx Scorecard online once to prepare for offline play.',{status:503,headers:{'Content-Type':'text/plain'}});
+    }
+  })());
 });
