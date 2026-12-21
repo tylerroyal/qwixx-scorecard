@@ -175,3 +175,19 @@ footer{display:flex;align-items:stretch;gap:10px;flex-shrink:0;min-height:0}
 .variant-rules p:last-child{margin-bottom:0}.dialog .setup-note{font-size:12px;color:#b6c5d6;line-height:1.3}
 @container (max-height:315px){.variant-bar{min-height:23px;padding:2px 5px}.variant-bar button{min-height:21px;padding:2px 4px}.big-board .row-label .symbol{display:none}.big-board .lock-hint{font-size:7px}.big-board .tile{font-size:15px}.big-board .row-score small{margin-top:1px}.big-board .row-score{font-size:15px}.big-board .row-lock svg{width:12px;height:12px}.big-board .row-lock{gap:1px}}
 @container (max-width:650px){.tile .lock-hint{font-size:7px}.variant-bar{gap:4px}.reward{padding:3px}.swap-list{gap:2px}.variant-bar .swap{font-size:9px}}
+
+/* Coordinated setup, still entirely local and landscape-friendly. */
+.setup-field-row{display:flex;align-items:stretch;gap:7px}
+.setup-field-row .setup-picker{flex:1;min-width:0}
+.setup-random,.setup-dealt button{font:inherit;color:#d5f6e9;background:#24443e;border:1px solid #4b8a77;border-radius:8px;padding:7px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.setup-fields .setup-field:not(:first-child){grid-column:1/-1}
+.player-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.player-grid .picker-option{align-items:center;text-align:center}
+.random-message{padding:7px 10px;border:1px solid #4b8a77;border-radius:8px;background:#204139}
+.setup-dealt{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#c3e5d8;margin-bottom:8px}
+.deal-list{display:grid;gap:5px}
+.deal-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border:1px solid #3f5368;border-radius:7px;background:#213247;font-size:14px}
+.deal-row:first-child{border-color:#57ddb1;background:#25463f}
+.deal-row span{color:#c0d0e1}
+.deal-row strong{text-align:right;color:#f0f7fa}
+@container (max-height:315px){.deal-row{padding:5px 8px;font-size:12px}.deal-list{gap:4px}.setup-random{font-size:12px;padding:5px 8px}}

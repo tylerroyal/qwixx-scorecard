@@ -1,6 +1,6 @@
-import {COLORS,MODES,POWERS,initial,migrate,modeInfo,modeOf,powerOf,layout,lastMark,rawCount,count,scoreCount,points,extraPoints,totals,closedCount,lockNeed,isTerminal,lockStatus,pending,repeatable,canMark,mark,closeOther,penalty,canBonusMark,bonusMark,canSwap,luckyRows,luckyMark,resolveBonus} from './game.js?v=4';
+import {COLORS,MODES,POWERS,initial,migrate,modeInfo,modeOf,powerOf,layout,lastMark,rawCount,count,scoreCount,points,extraPoints,totals,closedCount,lockNeed,isTerminal,lockStatus,pending,repeatable,canMark,mark,closeOther,penalty,canBonusMark,bonusMark,canSwap,luckyRows,luckyMark,resolveBonus,randomMode,dealTable} from './game.js?v=5';
 const $=id=>document.getElementById(id);
-const BUILD=4;
+const BUILD=5;
 const STORAGE='qwixx-digital-sheet-v1';
 const PREFERENCES='qwixx-digital-settings-v1';
 const APP_URL=new URL('./',location.href).href;
@@ -161,10 +161,18 @@ function modeRules(mode,power='none'){
   const info=modeInfo(mode),character=POWERS.find(p=>p.id===power);
   return '<p><strong>'+info.name+'</strong> — '+info.rule+'</p><p><a href="'+info.source+'" target="_blank" rel="noopener">Publisher rules (PDF)</a></p>'+(character&&character.id!=='none'?'<p><strong>Character: '+character.name+'</strong> — '+character.rule+' <a href="https://www.rulespal.com/qwixx-characters/rulebook" target="_blank" rel="noopener">Character rules</a></p>':'');
 }
+function tableSummary(mode,table){
+  const modeName=modeInfo(mode).name;
+  return '<p class="table-mode"><strong>Everyone chooses: '+modeName+'</strong></p>'+
+    (table?'<p>Player 1 is you. Assign the remaining players clockwise around the table; each chooses their own '+(table.kind==='characters'?'character':'sheet')+' on their device.</p><div class="deal-list">'+table.assignments.map((id,i)=>{
+      const character=table.kind==='characters'?POWERS.find(p=>p.id===id):null;
+      return '<div class="deal-row"><span>Player '+(i+1)+(i===0?' · You':'')+'</span><strong>'+(character?character.name:'Sheet '+id)+'</strong></div>';
+    }).join('')+'</div>':'<p>Tell the other players to select this game. Each player keeps their own scorecard.</p>');
+}
 function showSetup(){
-  // Keep the selection inside the rotated app. Native <select> pickers on
-  // iOS use the device orientation instead of the scorecard orientation.
-  let mode=modeOf(state),sheet=state.sheet,power=powerOf(state).id;
+  // Keep all selection and assignment screens within the landscape surface.
+  let mode=modeOf(state),sheet=state.sheet,power=powerOf(state).id,table=null,randomChoice=false;
+  function chooseMode(id,random=false){mode=id;sheet=1;power='none';table=null;randomChoice=random;}
   function picker(title,items,selected,onChoose){
     openDialog(title,'<div class="picker-grid" role="group" aria-label="'+title+'">'+items.map((item,i)=>
       '<button type="button" class="picker-option'+(item.id===selected?' selected':'')+'" id="picker-option-'+i+'" aria-pressed="'+(item.id===selected)+'"><span>'+item.name+'</span>'+(item.note?'<small>'+item.note+'</small>':'')+'</button>'
@@ -174,18 +182,46 @@ function showSetup(){
     const selectedIndex=items.findIndex(item=>item.id===selected);
     if(selectedIndex>=0)$('picker-option-'+selectedIndex).focus({preventScroll:true});
   }
+  function choosePlayers(kind){
+    const label=kind==='characters'?'characters':'sheets';
+    openDialog('Deal '+label+' randomly','<p>How many players are at the table, including you?</p><div class="picker-grid player-grid">'+[2,3,4,5].map(n=>'<button type="button" class="picker-option" id="deal-count-'+n+'">'+n+' players</button>').join('')+'</div>',[['Back',setup,'']]);
+    [2,3,4,5].forEach(n=>$('deal-count-'+n).addEventListener('click',()=>showDeal(kind,n)));
+    document.querySelector('.dialog').scrollTop=0;
+  }
+  function showDeal(kind,n){
+    const result=dealTable(mode,kind,n);
+    if(!result){setup();return;}
+    openDialog(kind==='characters'?'Character assignments':'Sheet assignments',tableSummary(mode,result),[
+      ['Back',()=>choosePlayers(kind),''],['Shuffle again',()=>showDeal(kind,n),''],['Use assignments',()=>{
+        table=result;
+        if(kind==='characters')power=result.assignments[0];else sheet=result.assignments[0];
+        setup();
+      },'primary']
+    ]);
+    document.querySelector('.dialog').scrollTop=0;
+  }
   function setup(){
     const info=modeInfo(mode),character=POWERS.find(p=>p.id===power)||POWERS[0];
-    const field=(label,id,value)=>'<div class="setup-field"><span id="'+id+'-label" class="setup-label">'+label+'</span><button type="button" class="setup-picker" id="'+id+'" aria-labelledby="'+id+'-label '+id+'-value"><span id="'+id+'-value">'+value+'</span><span aria-hidden="true" class="picker-arrow">›</span></button></div>';
-    openDialog('Choose your game','<div class="setup-fields">'+field('Game / score sheet','mode-choice',info.name)+
-      (info.sheets?field('Personal layout','sheet-choice','Sheet '+sheet):'')+
-      (mode==='classic'?field('Optional character','power-choice',character.name):'')+
-      '</div><div id="variant-rules" class="variant-rules">'+modeRules(mode,mode==='classic'?power:'none')+(mode==='longo'?'<p>Use only with eight-sided dice; do not mix with standard modes.</p>':mode==='steps'||mode==='chain'?'<p>Each player chooses a different layout number.</p>':'')+
+    const field=(label,id,value,randomId,randomLabel)=>'<div class="setup-field"><span id="'+id+'-label" class="setup-label">'+label+'</span><div class="setup-field-row"><button type="button" class="setup-picker" id="'+id+'" aria-labelledby="'+id+'-label '+id+'-value"><span id="'+id+'-value">'+value+'</span><span aria-hidden="true" class="picker-arrow">›</span></button><button type="button" class="setup-random" id="'+randomId+'">'+randomLabel+'</button></div></div>';
+    openDialog('Choose your game','<div class="setup-fields">'+field('Game / score sheet','mode-choice',info.name,'random-game','Random game')+
+      (info.sheets?field('Personal layout','sheet-choice','Sheet '+sheet,'random-sheets','Deal sheets'):'')+
+      (mode==='classic'?field('Optional character','power-choice',character.name,'random-characters','Deal characters'):'')+
+      '</div>'+(randomChoice?'<p class="random-message">Random choice: <strong>'+info.name+'</strong>. Everyone should select this game. Random game draws use standard dice only.</p>':'')+
+      (table?'<div class="setup-dealt"><span>'+table.assignments.length+' players assigned</span><button id="view-draft-deal" type="button">View assignments</button></div>':'')+
+      '<div id="variant-rules" class="variant-rules">'+modeRules(mode,mode==='classic'?power:'none')+(mode==='longo'?'<p>Use six numbered D8 dice (1–8): two white, one red, one yellow, one green, one blue.</p>':mode==='steps'||mode==='chain'?'<p>Each player chooses a different layout number.</p>':'')+
       '</div><p class="setup-note">Choose one scorecard mode for the table. Double A/B can mix; Connected players should choose different layouts within the same mode. Bonus layouts, shuffled fields and other special sheets are original digital layouts, not exact printed pads. Agree on layouts before play.</p>'+(history.length?'<p class="setup-note">Starting replaces your current saved game and undo history.</p>':''),
-      [['Cancel',closeDialog,''],['Start game',()=>{closeDialog();state=initial(mode,sheet,power);history=[];selectedSwap=null;message='';save();render();buzz();},'primary']]);
-    $('mode-choice').addEventListener('click',()=>picker('Game / score sheet',MODES.map(m=>({id:m.id,name:m.name,note:m.id==='longo'?'8-sided dice':'6-sided dice'})),mode,id=>{mode=id;}));
-    if(info.sheets)$('sheet-choice').addEventListener('click',()=>picker('Personal layout',[1,2,3,4,5].map(n=>({id:n,name:'Sheet '+n})),sheet,n=>{sheet=n;}));
-    if(mode==='classic')$('power-choice').addEventListener('click',()=>picker('Optional character',POWERS,power,id=>{power=id;}));
+      [['Cancel',closeDialog,''],['Start game',()=>{closeDialog();state=initial(mode,sheet,power);state.table=table;history=[];selectedSwap=null;message='';save();render();buzz();},'primary']]);
+    $('mode-choice').addEventListener('click',()=>picker('Game / score sheet',MODES.map(m=>({id:m.id,name:m.name,note:m.id==='longo'?'8-sided dice':'6-sided dice'})),mode,id=>chooseMode(id)));
+    $('random-game').addEventListener('click',()=>{chooseMode(randomMode(),true);setup();});
+    if(info.sheets){
+      $('sheet-choice').addEventListener('click',()=>picker('Personal layout',[1,2,3,4,5].map(n=>({id:n,name:'Sheet '+n})),sheet,n=>{sheet=n;table=null;}));
+      $('random-sheets').addEventListener('click',()=>choosePlayers('sheets'));
+    }
+    if(mode==='classic'){
+      $('power-choice').addEventListener('click',()=>picker('Optional character',POWERS,power,id=>{power=id;table=null;}));
+      $('random-characters').addEventListener('click',()=>choosePlayers('characters'));
+    }
+    if(table)$('view-draft-deal').addEventListener('click',()=>openDialog('Table assignments',tableSummary(mode,table),[['Back',setup,'primary']]));
     document.querySelector('.dialog').scrollTop=0;
   }
   setup();
@@ -262,13 +298,14 @@ function showOptions(){
   openDialog('App options',
     '<p><strong>Build '+buildString(BUILD)+'</strong> · Scorecard progress stays on this device.</p><div class="option-menu">'+
     '<button id="menu-share">Share scorecard</button><button id="menu-install" '+(standalone()?'hidden':'')+'>Install app</button>'+
-    '<button id="check-update">Check for updates</button><button id="menu-rules">How to play</button></div>'+
+    '<button id="check-update">Check for updates</button><button id="menu-rules">How to play</button><button id="menu-table">Table setup</button></div>'+
     '<p id="update-status" role="status" aria-live="polite"></p><p id="storage-status" '+(canSave?'hidden':'')+'>Storage is unavailable. Don’t close this game.</p>'+
     '<label class="setting-toggle"><input id="haptics" type="checkbox" '+(haptics?'checked':'')+'> Haptic feedback when marking</label>',
     [['Done',closeDialog,'primary']]);
   $('menu-share').addEventListener('click',shareApp);
   $('menu-install').addEventListener('click',installApp);
   $('menu-rules').addEventListener('click',()=>openDialog('How to play',guideBody(),[['Back',showOptions,''],['Done',closeDialog,'primary']]));
+  $('menu-table').addEventListener('click',()=>openDialog('Table setup',tableSummary(modeOf(state),state.table),[['Back',showOptions,''],['Done',closeDialog,'primary']]));
   $('check-update').addEventListener('click',()=>latestBuild>BUILD?installUpdate():checkVersion(true));
   $('haptics').addEventListener('change',e=>{
     haptics=e.target.checked;

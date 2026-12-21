@@ -85,8 +85,28 @@ export function layout(s){
  if(mode==='longo'){data.lucky=[[3,9],[4,8],[5,7],[6,12],[11,13]][sheet-1];}
  layoutCache.set(key,data);return data;
 }
+// Host-only setup: a random standard-dice mode and a deal without replacement.
+export function randomMode(random=Math.random){
+ const pool=MODES.filter(m=>m.id!=='longo');
+ return pool[Math.floor(random()*pool.length)].id;
+}
+export function dealTable(mode,kind,players,random=Math.random){
+ if(!Number.isInteger(players)||players<2||players>5)return null;
+ const pool=kind==='characters'&&mode==='classic'?POWERS.filter(p=>p.id!=='none').map(p=>p.id):
+   kind==='sheets'&&modeInfo(mode).sheets?[1,2,3,4,5]:null;
+ if(!pool)return null;
+ return {kind,assignments:shuffle(pool,random).slice(0,players)};
+}
+function savedDeal(s,table){
+ if(!table||!Array.isArray(table.assignments)||table.assignments.length<2||table.assignments.length>5||
+ new Set(table.assignments).size!==table.assignments.length)return null;
+ const a=table.assignments;
+ if(table.kind==='characters'&&s.mode==='classic'&&a[0]===s.power&&a.every(id=>POWERS.some(p=>p.id===id&&id!=='none')))return {kind:table.kind,assignments:[...a]};
+ if(table.kind==='sheets'&&modeInfo(s.mode).sheets&&a[0]===s.sheet&&a.every(n=>Number.isInteger(n)&&n>=1&&n<=5))return {kind:table.kind,assignments:[...a]};
+ return null;
+}
 const makeRow=()=>({marks:[],doubles:[],closed:null});
-export const initial=(mode='classic',sheet=1,power='none')=>({mode:modeInfo(mode).id,sheet:MODES_WITH_SHEETS.has(mode)?Math.max(1,Math.min(5,Number(sheet)||1)):1,power:mode==='classic'&&POWERS.some(p=>p.id===power)?power:'none',rows:COLORS.map(makeRow),penalties:0,bonusRows:[[],[]],bonusCursor:0,earned:[],swaps:[],queue:[]});
+export const initial=(mode='classic',sheet=1,power='none')=>({mode:modeInfo(mode).id,sheet:MODES_WITH_SHEETS.has(mode)?Math.max(1,Math.min(5,Number(sheet)||1)):1,power:mode==='classic'&&POWERS.some(p=>p.id===power)?power:'none',rows:COLORS.map(makeRow),penalties:0,bonusRows:[[],[]],bonusCursor:0,earned:[],swaps:[],queue:[],table:null});
 export const copy=s=>JSON.parse(JSON.stringify(s));
 const tri=n=>n*(n+1)/2;
 export const values=(s,r)=>layout(s).rows[r].map(c=>c.value);
@@ -227,6 +247,7 @@ export function migrate(s){
  if(Number.isInteger(s.bonusCursor)&&s.bonusCursor>=0&&s.bonusCursor<=12)next.bonusCursor=s.bonusCursor;
  if(Array.isArray(s.earned))next.earned=[...new Set(s.earned.filter(t=>['two','all','double','plus','free'].includes(t)))];
  if(Array.isArray(s.swaps)&&s.swaps.every((i,j)=>Number.isInteger(i)&&i>=0&&i<9&&(j===0||i>s.swaps[j-1])))next.swaps=[...s.swaps];
+ next.table=savedDeal(next,s.table);
  if(Array.isArray(s.queue))next.queue=s.queue.filter(t=>t&&['chain','all','two'].includes(t.type)).map(t=>({type:t.type,rows:Array.isArray(t.rows)?t.rows.filter(r=>Number.isInteger(r)&&r>=0&&r<4):undefined}));
  return processQueue(next);
 }
