@@ -1,10 +1,10 @@
 // The cached app shell and the player's localStorage are independent.
 const PREFIX='qwixx-sheet-';
-const CACHE=PREFIX+'v5';
+const CACHE=PREFIX+'v6';
 const ROOT=self.registration.scope;
 const url=name=>new URL(name,ROOT);
 const ENTRY=url('index.html');
-const ASSETS=['index.html','style.css','app.js','game.js','manifest.webmanifest','icon-192.png','icon-512.png'].map(name=>url(name).href);
+const ASSETS=['index.html','style.css','app.js','game.js','manifest.webmanifest','dice-icon-180.png','dice-icon-192.png','dice-icon-512.png'].map(name=>url(name).href);
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(asset=>new Request(asset,{cache:'reload'})))).then(()=>self.skipWaiting()));
 });

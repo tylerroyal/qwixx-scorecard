@@ -1,6 +1,6 @@
-import {COLORS,MODES,POWERS,initial,migrate,modeInfo,modeOf,powerOf,layout,lastMark,rawCount,count,scoreCount,points,extraPoints,totals,closedCount,lockNeed,isTerminal,lockStatus,pending,repeatable,canMark,mark,closeOther,penalty,canBonusMark,bonusMark,canSwap,luckyRows,luckyMark,resolveBonus,randomMode,dealTable} from './game.js?v=5';
+import {COLORS,MODES,POWERS,initial,migrate,modeInfo,modeOf,powerOf,layout,lastMark,rawCount,count,scoreCount,points,extraPoints,totals,closedCount,lockNeed,isTerminal,lockStatus,pending,repeatable,canMark,mark,closeOther,penalty,canBonusMark,bonusMark,canSwap,luckyRows,luckyMark,resolveBonus,randomMode,dealTable} from './game.js?v=6';
 const $=id=>document.getElementById(id);
-const BUILD=5;
+const BUILD=6;
 const STORAGE='qwixx-digital-sheet-v1';
 const PREFERENCES='qwixx-digital-settings-v1';
 const APP_URL=new URL('./',location.href).href;

@@ -8,8 +8,7 @@ button:disabled{cursor:default}
 .surface{width:100%;max-width:1140px;height:100%;max-height:650px;display:flex;flex-direction:column;gap:clamp(5px,1.6cqh,13px)}
 header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0}
 .heading{display:flex;align-items:center;gap:10px;min-width:0}
-.mark-icon{width:34px;height:34px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:3px;transform:rotate(-8deg);flex-shrink:0}
-.mark-icon i{border-radius:4px;background:#ef7276}.mark-icon i:nth-child(2){background:#eec65a}.mark-icon i:nth-child(3){background:#51ce97}.mark-icon i:nth-child(4){background:#64a9f5}
+.mark-icon{width:34px;height:34px;display:block;object-fit:cover;border-radius:8px;flex-shrink:0}
 h1{font-size:clamp(18px,3.3cqh,30px);margin:0;line-height:1.05;letter-spacing:-.035em;font-weight:800;white-space:nowrap}
 h1 span{font-weight:550;color:#d7e0e9}
 .subtitle{margin:3px 0 0;font-size:clamp(11px,1.8cqh,14px);color:var(--muted);white-space:nowrap}

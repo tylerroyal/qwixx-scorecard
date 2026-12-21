@@ -1,5 +1,25 @@
 {
-  "id":"./", "name":"Qwixx Scorecard", "short_name":"Qwixx Sheet", "start_url":"./", "scope":"./",
-  "display":"standalone", "orientation":"landscape", "background_color":"#0b111b", "theme_color":"#101925",
-  "icons":[{"src":"./icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"./icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]
+  "id": "./",
+  "name": "Qwixx Scorecard",
+  "short_name": "Qwixx Sheet",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0b111b",
+  "theme_color": "#101925",
+  "icons": [
+    {
+      "src": "./dice-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./dice-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
