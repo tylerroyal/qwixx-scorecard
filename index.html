@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101925">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Qwixx Sheet">
+<title>Qwixx Scorecard</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" href="./icon-192.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main id="app" aria-label="Qwixx scorecard">
+  <div class="surface">
+    <header>
+      <div class="heading">
+        <div class="mark-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div><h1>Qwixx<span> scorecard</span></h1><p class="subtitle">Physical dice · digital scoring</p></div>
+      </div>
+      <div class="toolbar">
+        <button class="tool" id="undo" aria-label="Undo last action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h9a7 7 0 0 1 0 14" transform="translate(0 -2)"/></svg><span>Undo</span></button>
+        <button class="tool" id="new-game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7L3 10m0-6v6h6"/></svg><span>New game</span></button>
+        <button class="tool help" id="help" aria-label="Rules and installation">?</button>
+      </div>
+    </header>
+    <div class="column-labels" aria-hidden="true">
+      <span>ROW</span><span class="number-label">CHOOSE A NUMBER</span><span>LOCK</span><span>PTS</span>
+    </div>
+    <section class="board" id="board" aria-label="Color rows"></section>
+    <footer>
+      <section class="penalty-section" aria-label="Penalty marks">
+        <div class="penalty-head"><strong>Penalties</strong><span>−5 each</span></div>
+        <div class="penalty-list" id="penalty-list"></div>
+      </section>
+      <div class="game-status">
+        <div id="status-main" role="status" aria-live="polite">Ready to play</div>
+        <div id="status-detail">Tap a number after a roll.</div>
+      </div>
+      <section class="total-card" aria-label="Current score"><span>TOTAL SCORE</span><strong id="total" aria-live="polite">0</strong></section>
+    </footer>
+  </div>
+  <div id="modal" class="modal" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+      <h2 id="dialog-title"></h2>
+      <div id="dialog-body"></div>
+      <div class="dialog-actions" id="dialog-actions"></div>
+    </div>
+  </div>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
