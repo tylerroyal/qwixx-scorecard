@@ -1,6 +1,6 @@
 # Qwixx Scorecard
 
-An unofficial landscape-first digital scoring companion for physical dice. Published via GitHub Pages; no server or sign-in required. The app retains a player's game and undo history locally, and works offline after the first successful online load.
+An unofficial landscape-first digital scoring companion for physical dice. Published via GitHub Pages; no server or sign-in required. The app retains a player's game and undo history locally, and works offline once the installed app has cached its complete shell. Open the home-screen app online, go to App options → Prepare offline, and wait for “Offline ready”. It then launches cache-first without waiting for a network connection.
 
 ## Variants
 

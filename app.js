@@ -1,12 +1,13 @@
-import {COLORS,MODES,POWERS,initial,migrate,modeInfo,modeOf,powerOf,layout,lastMark,rawCount,count,scoreCount,points,extraPoints,totals,closedCount,lockNeed,isTerminal,lockStatus,pending,repeatable,canMark,mark,closeOther,penalty,canBonusMark,bonusMark,canSwap,luckyRows,luckyMark,resolveBonus,randomMode,dealTable} from './game.js?v=6';
+import {COLORS,MODES,POWERS,initial,migrate,modeInfo,modeOf,powerOf,layout,lastMark,rawCount,count,scoreCount,points,extraPoints,totals,closedCount,lockNeed,isTerminal,lockStatus,pending,repeatable,canMark,mark,closeOther,penalty,canBonusMark,bonusMark,canSwap,luckyRows,luckyMark,resolveBonus,randomMode,dealTable} from './game.js?v=7';
 const $=id=>document.getElementById(id);
-const BUILD=6;
+const BUILD=7;
 const STORAGE='qwixx-digital-sheet-v1';
 const PREFERENCES='qwixx-digital-settings-v1';
 const APP_URL=new URL('./',location.href).href;
 const iOS=/iPhone|iPad|iPod/i.test(navigator.userAgent||'')||(/Mac/i.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
 let state=initial(),history=[],deferredInstall=null,message='',previousFocus=null,selectedSwap=null;
 let haptics=true,canSave=true,registration=null,latestBuild=null,checkingUpdate=false,lastCheck=0,updateMessage='';
+let offlineReady=false,offlineChecking=false,offlineMessage='Checking offline readiness…',offlineBuild=null;
 try {
   const saved=JSON.parse(localStorage.getItem(STORAGE)||'null');
   if(saved&&migrate(saved.state)){
@@ -256,6 +257,57 @@ function guideBody(){
 }
 function standalone(){return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}
 function buildString(n){return String(n).padStart(3,'0')}
+function syncOfflineUI(){
+  const status=$('offline-status'),button=$('prepare-offline');
+  if(status){status.textContent=offlineMessage;status.classList.toggle('ready',offlineReady);}
+  if(button){button.textContent=offlineChecking?'Checking…':offlineReady?'Verify offline':'Prepare offline';button.disabled=offlineChecking;}
+}
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function offlineReport(type='CHECK_OFFLINE',timeout=1400){
+  return new Promise(resolve=>{
+    const worker=navigator.serviceWorker?.controller;
+    if(!worker||typeof MessageChannel==='undefined'){resolve(null);return;}
+    const channel=new MessageChannel();
+    let done=false;
+    const finish=value=>{if(done)return;done=true;clearTimeout(timer);channel.port1.close();resolve(value);};
+    const timer=setTimeout(()=>finish(null),timeout);
+    channel.port1.onmessage=e=>{if(e.data?.type==='OFFLINE_STATUS')finish(e.data);};
+    try{worker.postMessage({type},[channel.port2]);}catch{finish(null);}
+  });
+}
+async function registerOffline(){
+  // Register immediately on opening the installed app, not only on window.load.
+  if(!('serviceWorker' in navigator))throw new Error('Offline storage is not supported here');
+  registration=await navigator.serviceWorker.register(new URL('sw.js',APP_URL).href,{scope:APP_URL,updateViaCache:'none'});
+  return registration;
+}
+async function prepareOffline(manual=false){
+  if(offlineChecking)return;
+  offlineChecking=true;offlineReady=false;offlineMessage='Checking offline readiness…';syncOfflineUI();
+  try{
+    if(!('serviceWorker' in navigator))throw new Error('Offline storage is not available in this browser.');
+    let report=await offlineReport();
+    if(report?.ready&&report.build>=BUILD){offlineReady=true;offlineBuild=report.build;}
+    else if(navigator.onLine!==false){
+      await Promise.race([registerOffline(),pause(10000)]);
+      // On first installation, wait for the worker to claim the page.
+      const deadline=Date.now()+15000;
+      while(Date.now()<deadline){
+        report=await offlineReport();
+        if(report?.build>=BUILD){
+          if(!report.ready)report=await offlineReport('PREPARE_OFFLINE',12000);
+          if(report?.ready){offlineReady=true;offlineBuild=report.build;break;}
+          if(report?.error)throw new Error(report.error);
+        }
+        await pause(250);
+      }
+    }
+    if(offlineReady)offlineMessage='Offline ready · Build '+buildString(offlineBuild)+' is cached on this device.';
+    else offlineMessage=navigator.onLine===false?'Offline cache could not be verified. Connect once and tap Prepare offline.':'Offline preparation not complete. Keep this app open online and tap Prepare offline again.';
+  }catch{
+    offlineMessage='Offline storage is not ready. Open the installed app online and tap Prepare offline again.';
+  }finally{offlineChecking=false;syncOfflineUI();}
+}
 function syncUpdateUI(){
   const newer=Number.isInteger(latestBuild)&&latestBuild>BUILD;
   $('options').classList.toggle('update-available',newer);
@@ -265,6 +317,7 @@ function syncUpdateUI(){
   const b=$('check-update');
   if(b){b.textContent=newer?'Install build '+buildString(latestBuild):'Check for updates';b.disabled=checkingUpdate;}
   if($('update-status'))$('update-status').textContent=updateMessage;
+  syncOfflineUI();
 }
 function statusUpdate(text){updateMessage=text;syncUpdateUI()}
 async function checkVersion(manual=false){
@@ -290,16 +343,29 @@ async function installUpdate(){
   if(checkingUpdate)return;
   if(navigator.onLine===false){statusUpdate('Connect to the internet to update.');return;}
   if(!save()){statusUpdate('Progress could not be saved. Resolve storage before updating.');render();return;}
-  checkingUpdate=true;statusUpdate('Loading the newest build…');
-  try{if(registration)await Promise.race([registration.update(),new Promise(resolve=>setTimeout(resolve,2000))]);}catch{}
-  const url=new URL(APP_URL);url.searchParams.set('refresh',String(Date.now()));location.replace(url.href);
+  checkingUpdate=true;statusUpdate('Preparing the new build for offline use…');
+  try{
+    if(!registration)await Promise.race([registerOffline(),pause(8000)]);
+    if(registration)await Promise.race([registration.update(),pause(8000)]);
+    // A cache-first launch must wait for the new worker and complete shell.
+    const deadline=Date.now()+18000;
+    while(Date.now()<deadline){
+      const report=await offlineReport();
+      if(report?.ready&&report.build>=latestBuild){
+        const url=new URL(APP_URL);url.searchParams.set('refresh',String(Date.now()));location.replace(url.href);return;
+      }
+      await pause(300);
+    }
+    statusUpdate('Update is not ready yet. Try again while connected; your game is saved.');
+  }catch{statusUpdate('Could not prepare the update. Try again while connected.');}
+  finally{checkingUpdate=false;syncUpdateUI();}
 }
 function showOptions(){
   openDialog('App options',
     '<p><strong>Build '+buildString(BUILD)+'</strong> · Scorecard progress stays on this device.</p><div class="option-menu">'+
     '<button id="menu-share">Share scorecard</button><button id="menu-install" '+(standalone()?'hidden':'')+'>Install app</button>'+
-    '<button id="check-update">Check for updates</button><button id="menu-rules">How to play</button><button id="menu-table">Table setup</button></div>'+
-    '<p id="update-status" role="status" aria-live="polite"></p><p id="storage-status" '+(canSave?'hidden':'')+'>Storage is unavailable. Don’t close this game.</p>'+
+    '<button id="check-update">Check for updates</button><button id="menu-rules">How to play</button><button id="menu-table">Table setup</button><button id="prepare-offline">Prepare offline</button></div>'+
+    '<p id="offline-status" class="offline-status" role="status" aria-live="polite"></p><p id="update-status" role="status" aria-live="polite"></p><p id="storage-status" '+(canSave?'hidden':'')+'>Storage is unavailable. Don’t close this game.</p>'+
     '<label class="setting-toggle"><input id="haptics" type="checkbox" '+(haptics?'checked':'')+'> Haptic feedback when marking</label>',
     [['Done',closeDialog,'primary']]);
   $('menu-share').addEventListener('click',shareApp);
@@ -307,12 +373,14 @@ function showOptions(){
   $('menu-rules').addEventListener('click',()=>openDialog('How to play',guideBody(),[['Back',showOptions,''],['Done',closeDialog,'primary']]));
   $('menu-table').addEventListener('click',()=>openDialog('Table setup',tableSummary(modeOf(state),state.table),[['Back',showOptions,''],['Done',closeDialog,'primary']]));
   $('check-update').addEventListener('click',()=>latestBuild>BUILD?installUpdate():checkVersion(true));
+  $('prepare-offline').addEventListener('click',()=>prepareOffline(true));
   $('haptics').addEventListener('change',e=>{
     haptics=e.target.checked;
     try{localStorage.setItem(PREFERENCES,JSON.stringify({haptics}));}catch{}
     render();if(haptics)buzz();
   });
   syncUpdateUI();
+  if(!offlineChecking)prepareOffline();
 }
 async function shareApp(){
   try{
@@ -327,14 +395,14 @@ async function installApp(){
     deferredInstall=null;return;
   }
   openDialog('Install Qwixx Scorecard',
-    '<p><strong>iPhone or iPad:</strong> open this page in Safari. Tap Share, choose Add to Home Screen, turn on Open as Web App if shown, then tap Add.</p><p><strong>Android:</strong> use the browser menu and select Install app or Add to Home screen.</p><p>Open it online once before playing offline. The app uses landscape by default.</p>',
+    '<p><strong>iPhone or iPad:</strong> open this page in Safari. Tap Share, choose Add to Home Screen, turn on Open as Web App if shown, then tap Add.</p><p><strong>Android:</strong> use the browser menu and select Install app or Add to Home screen.</p><p>After adding it, launch the installed icon while connected, then open App options → Prepare offline. Wait for “Offline ready” before disconnecting.</p>',
     [['Back',showOptions,''],['Done',closeDialog,'primary']]);
 }
 $('share').addEventListener('click',shareApp);
 $('options').addEventListener('click',showOptions);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
 window.addEventListener('appinstalled',()=>{deferredInstall=null;if($('menu-install'))$('menu-install').hidden=true;});
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{registration=r;}).catch(()=>{}));}
+if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!offlineChecking)prepareOffline();});}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVersion();});
-window.addEventListener('online',()=>checkVersion());
-save();render();syncUpdateUI();checkVersion();if(pending(state))showPending();
+window.addEventListener('online',()=>{checkVersion();if(!offlineReady)prepareOffline();});
+save();render();syncUpdateUI();prepareOffline();checkVersion();if(pending(state))showPending();

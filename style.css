@@ -190,3 +190,5 @@ footer{display:flex;align-items:stretch;gap:10px;flex-shrink:0;min-height:0}
 .deal-row span{color:#c0d0e1}
 .deal-row strong{text-align:right;color:#f0f7fa}
 @container (max-height:315px){.deal-row{padding:5px 8px;font-size:12px}.deal-list{gap:4px}.setup-random{font-size:12px;padding:5px 8px}}
+
+.offline-status{font-size:13px;color:#f3cc89;margin:6px 0}.offline-status.ready{color:#8fe7bf}
